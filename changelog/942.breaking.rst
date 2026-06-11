@@ -1,0 +1,3 @@
+ndcube now requires Python 3.12 or later and Astropy 7.0 or later.
+Plotting requires Matplotlib 3.10 or later.
+GWCS 1.0.4 is excluded because it drops units when combining lookup tables.
