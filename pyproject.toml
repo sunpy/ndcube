@@ -204,3 +204,10 @@ MY = "No SunPy projects make heavy use of types"
   directory = "trivial"
   name = "Internal Changes"
   showcontent = true
+
+[tool.uv]
+# These are indirect dependencies which are incompatible with the oldestdeps job.
+# Each time you do a dependency update this list should be re-evaluated.
+constraint-dependencies = [
+  # "zarr>=2.15.0",  # reproject
+]
