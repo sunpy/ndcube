@@ -27,7 +27,7 @@
       "matrix_room_id": "!TWSJXVpyflnZOzmSQz:matrix.org",
       "extra_ci_jobs": "cron",
       "use_sunpy_pr_template": "y",
-      "oldestdeps_uv_resolution": "lowest-direct",
+      "oldestdeps_uv_resolution": "lowest",
       "_sphinx_theme": "sunpy",
       "_parent_project": "",
       "_install_requires": "",

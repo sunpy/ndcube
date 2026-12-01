@@ -79,7 +79,7 @@ asdf = [
 ]
 asdf-tests = [
   "ndcube[asdf]",
-  "pytest-asdf-plugin",
+  "pytest-asdf-plugin>=0.1.2",
 ]
 all = [
   "ndcube[plotting,reproject]",
@@ -204,3 +204,32 @@ MY = "No SunPy projects make heavy use of types"
   directory = "trivial"
   name = "Internal Changes"
   showcontent = true
+
+[tool.uv]
+# These are indirect dependencies which are incompatible with the oldestdeps job.
+# Each time you do a dependency update this list should be re-evaluated.
+constraint-dependencies = [
+  # Most of these pin the first release with CPython 3.12 wheels, as the
+  # oldest versions cannot be built from source.
+  "zarr>=2.15.0",  # reproject
+  "fasteners>=0.17.3",  # zarr; oldest pulls in unbuildable oslo.utils/pytz chain
+  "aiohttp>=3.9.0",  # parfive via sunpy
+  "yarl>=1.9.4",
+  "multidict>=6.0.5",
+  "frozenlist>=1.4.1",
+  "pyerfa>=2.0.1.5",
+  "PyYAML>=6.0.1",
+  "MarkupSafe>=2.1.3",
+  "pillow>=10.0.0",
+  "kiwisolver>=1.4.5",
+  "contourpy>=1.2.0",
+  "fonttools>=4.43.0",
+  "numcodecs>=0.12.1",  # zarr; oldest cannot be built
+  "coverage>=7.4.0",  # pytest-cov; oldest has no py3.12 wheels
+  "six>=1.16.0",  # oldest breaks on py3.12 (six.moves importer)
+  "jinja2>=3.0.0",  # pytest-mpl; oldest is incompatible with MarkupSafe 2.1
+  "urllib3>=1.26.6",  # requests; oldest vendored six breaks on py3.12
+  "typing_extensions>=4.6.0",  # dask; older cannot subclass TypeVar on py3.12.16+
+  "toolz>=0.12.0",  # dask; tlz loader of older versions breaks on py3.12
+  "asciitree>=0.3",  # zarr; oldest is Python 2 only
+]
