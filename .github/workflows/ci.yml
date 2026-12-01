@@ -64,13 +64,9 @@ jobs:
         - windows: py312
         - macos: py313
         - linux: py312-oldestdeps
-<<<<<<<
+          toxdeps: tox-uv tox-pypi-filter pip
         - linux: asdf_schemas
           coverage: false
-=======
-          toxdeps: tox-uv tox-pypi-filter pip
-        - linux: py314-devdeps
->>>>>>>
 
   docs:
     needs: [core]
