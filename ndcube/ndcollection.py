@@ -20,11 +20,14 @@ class NDCollection(dict):
     key_data_pairs: `dict` or sequence of `tuple` of (`str`, `~ndcube.NDCube` or `~ndcube.NDCubeSequence`)
         The names and data cubes/sequences to held in the collection.
 
-    aligned_axes: `tuple` of `int`, `tuple` of `tuple` of `int`, 'all', or None, optional
+    aligned_axes: `tuple` of `int`, `tuple` of `tuple` of `int`, `dict`, 'all', or None, optional
         Axes of each cube/sequence that are aligned in numpy order.
         If elements are int, then the same axis numbers in all cubes/sequences are aligned.
         If elements are tuples of ints, then there must be one tuple for every cube/sequence.
         Each element of each tuple gives the axes of each cube/sequence that are aligned.
+        If a dict, keys must match the collection keys and values give the aligned axis
+        int or tuple of ints for each cube/sequence (for example, another collection's
+        ``.aligned_axes``).
         If 'all', all axes are aligned in natural order, i.e. the 0th axes of all cubes
         are aligned, as are the 1st, and so on.
         Default is `None`.

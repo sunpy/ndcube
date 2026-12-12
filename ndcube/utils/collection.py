@@ -1,3 +1,4 @@
+import collections.abc
 import numbers
 
 import numpy as np
@@ -20,6 +21,13 @@ def _sanitize_aligned_axes(keys, data, aligned_axes):
         sanitized_axes = tuple([tuple(range(len(cube0_dims)))] * len(data))
     else:
         # Else, sanitize user-supplied aligned axes.
+        if isinstance(aligned_axes, collections.abc.Mapping):
+            if set(aligned_axes.keys()) != set(keys):
+                raise ValueError("Keys in aligned_axes must match keys in key_data_pairs.")
+            aligned_axes = tuple(
+                (aligned_axes[k],) if isinstance(aligned_axes[k], numbers.Integral) else aligned_axes[k]
+                for k in keys
+            )
         sanitized_axes = _sanitize_user_aligned_axes(data, aligned_axes)
 
     return dict(zip(keys, sanitized_axes))

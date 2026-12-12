@@ -50,6 +50,51 @@ def test_construct_with_dict():
     assert cube_collection.items() == new_collection.items()
 
 
+def test_construct_with_aligned_axes_dict():
+    new_collection = NDCollection(dict(cube_collection), aligned_axes=cube_collection.aligned_axes)
+    assert new_collection.aligned_axes == cube_collection.aligned_axes
+    helpers.assert_collections_equal(
+        new_collection,
+        NDCollection(dict(cube_collection), aligned_axes=aligned_axes),
+    )
+
+    # Reordered collection keys match by key name rather than positional order.
+    reordered_items = [("cube1", cube1), ("cube0", cube0), ("cube2", cube2)]
+    reordered = NDCollection(reordered_items, aligned_axes=cube_collection.aligned_axes)
+    assert reordered.aligned_axes == {
+        "cube1": aligned_axes[1],
+        "cube0": aligned_axes[0],
+        "cube2": aligned_axes[2],
+    }
+
+    # Single-int values per key map independently for each cube.
+    int_dict = NDCollection(
+        [("cube0", cube0), ("cube1", cube1)],
+        aligned_axes={"cube0": 1, "cube1": 2},
+    )
+    assert int_dict.aligned_axes == {"cube0": (1,), "cube1": (2,)}
+
+    # np.int64 values inside tuple match internal representation in #846.
+    np_dict = NDCollection(
+        [("cube0", cube0), ("cube1", cube1)],
+        aligned_axes={"cube0": (np.int64(1), np.int64(2)), "cube1": (np.int64(2), np.int64(0))},
+    )
+    assert np_dict.aligned_axes == {"cube0": (np.int64(1), np.int64(2)), "cube1": (np.int64(2), np.int64(0))}
+
+    # Mismatched keys raise ValueError.
+    with pytest.raises(ValueError, match="Keys in aligned_axes must match"):
+        NDCollection([("cube0", cube0), ("cube1", cube1)], aligned_axes={"cube0": (1, 2)})
+
+
+def test_collection_update_with_aligned_axes_dict():
+    updated = NDCollection([("cube0", cube0), ("cube1", cube1)], aligned_axes[:2])
+    updated.update([("cube2", cube2)], {"cube2": aligned_axes[2]})
+    helpers.assert_collections_equal(
+        updated,
+        NDCollection([("cube0", cube0), ("cube1", cube1), ("cube2", cube2)], aligned_axes),
+    )
+
+
 @pytest.mark.parametrize(('item', 'collection', 'expected'), [
     (0, cube_collection,
         NDCollection([("cube0", cube0[:, 0]), ("cube1", cube1[:, :, 0]), ("cube2", cube2[:, 0])],
