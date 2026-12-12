@@ -1,0 +1,1 @@
+Allow `~ndcube.NDCollection` and `~ndcube.NDCollection.update` to accept a mapping (such as another collection's ``.aligned_axes`` dict) for ``aligned_axes``.
