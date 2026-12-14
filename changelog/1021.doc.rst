@@ -1,0 +1,1 @@
+Added an example gallery (:ref:`sphx_glr_generated_gallery_creating_and_using_ndmeta.py`) showing how to create, modify, slice, and rebin `~ndcube.NDMeta` objects.
