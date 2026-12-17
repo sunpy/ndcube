@@ -5,14 +5,17 @@ import pytest
 
 import astropy.units as u
 import astropy.wcs
-from astropy.coordinates import SkyCoord, SpectralCoord
+from astropy.coordinates import ICRS, SkyCoord, SpectralCoord
 from astropy.io import fits
+from astropy.modeling.models import Multiply
 from astropy.time import Time
 from astropy.units import UnitsError
 from astropy.wcs import WCS
 from astropy.wcs.utils import wcs_to_celestial_frame
 from astropy.wcs.wcsapi import BaseHighLevelWCS, HighLevelWCSWrapper
 from astropy.wcs.wcsapi.wrappers import SlicedLowLevelWCS
+from gwcs import WCS as GWCS
+from gwcs import coordinate_frames as cf
 
 from ndcube import ExtraCoords, NDCube, NDMeta
 from ndcube.tests import helpers
@@ -701,6 +704,18 @@ def test_crop_non_contiguous_world_objects(ndcube_4d_ln_l_t_lt):
     # Two values for the one Quantity object: matched by position and rejected.
     with pytest.raises(TypeError):
         cube.crop([wave, wave, None])
+
+
+def test_crop_interleaved_independent_sky_axes(gwcs_3d_lt_ln_l):
+    # Unlike a projected FITS WCS, each sky component depends on just one pixel axis.
+    sky = cf.CelestialFrame(reference_frame=ICRS(), axes_order=(0, 2))
+    wave = cf.SpectralFrame(axes_order=(1,), unit=u.nm)
+    transform = Multiply(1 * u.deg / u.pix) & Multiply(1 * u.nm / u.pix) & Multiply(1 * u.deg / u.pix)
+    wcs = GWCS(transform, input_frame=gwcs_3d_lt_ln_l.input_frame, output_frame=cf.CompositeFrame([sky, wave]))
+    cube = NDCube(np.arange(210).reshape(5, 6, 7), wcs=wcs)
+    coord, spectral = wcs.pixel_to_world(2, 3, 4)
+    np.testing.assert_array_equal(cube.crop([coord, spectral], keepdims=True).data, cube.data[4:5, 3:4, 2:3])
+    np.testing.assert_array_equal(cube.crop([coord, None], keepdims=True).data, cube.data[4:5, :, 2:3])
 
 
 def test_crop_shared_world_object_classes_needs_pixel_to_world_order():

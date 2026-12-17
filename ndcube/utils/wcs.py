@@ -417,21 +417,15 @@ def pixel_indices_for_world_objects(wcs, axes=None):
         world_indices = calculate_world_indices_from_axes(wcs, axes)
     else:
         world_indices = np.arange(wcs.world_n_dim)
-    object_names = np.array([wao_comp[0]
-                             for wao_comp in wcs.low_level_wcs.world_axis_object_components])
-    pixel_indices = [None] * len(object_names)
-    for world_index, oname in enumerate(object_names):
-        # If this world index is deselected by axes= then skip
-        if world_index not in world_indices:
-            continue
-        # Select the first occurrence of the object name.
-        # Other occurrences are ignored so as to return duplicate coordinate objects.
-        oind = np.atleast_1d(object_names == oname).nonzero()[0][0]
-        # Calculate the pixel axes corresponding the coordinate's world axis
-        # and enter them into the element of the pixel indices array corresponding
-        # to the relevant world coordinate object.
-        pixel_indices[oind] = world_axis_to_pixel_axes(world_index, wcs.axis_correlation_matrix)
-    return tuple(pi for pi in pixel_indices if pi is not None)
+    # Preserve pixel_to_world order even when axes selects only a later component.
+    components = wcs.low_level_wcs.world_axis_object_components
+    object_axes = {name: [] for name, *_ in components}
+    for i in world_indices:
+        object_axes[components[i][0]].append(i)
+
+    # Components of one object can depend on different pixel axes.
+    matrix = wcs.axis_correlation_matrix
+    return tuple(np.flatnonzero(matrix[indices].any(axis=0)) for indices in object_axes.values() if indices)
 
 
 def array_indices_for_world_objects(wcs, axes=None):

@@ -26,6 +26,7 @@ except ImportError:
 from astropy.wcs import WCS
 from astropy.wcs.wcsapi import BaseHighLevelWCS, HighLevelWCSWrapper
 from astropy.wcs.wcsapi.high_level_api import values_to_high_level_objects
+from astropy.wcs.wcsapi.utils import deserialize_class
 
 from ndcube import utils
 from ndcube.extra_coords.extra_coords import ExtraCoords, ExtraCoordsABC
@@ -638,7 +639,10 @@ class NDCubeBase(NDCubeABC, astropy.nddata.NDData, NDCubeSlicingMixin):
         if no_op:
             return tuple([slice(None)] * wcs.pixel_n_dim)
         comp = utils.misc.unique_sorted(c[0] for c in wcs.world_axis_object_components)
-        classes = [wcs.world_axis_object_classes[c][0] for c in comp]
+        metadata = wcs.world_axis_object_classes
+        if wcs.serialized_classes:
+            metadata = {name: deserialize_class(metadata[name], construct=False) for name in comp}
+        classes = [metadata[c][0] for c in comp]
         expected = ", ".join(f"{name} ({cls.__name__})" for name, cls in zip(comp, classes))
         # If no class is the same as, or a subclass of, another, a value's class
         # tells us which world object it is, so it can be given in any position (#608).
