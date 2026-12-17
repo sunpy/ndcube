@@ -6,7 +6,7 @@ import pytest
 
 import astropy.units as u
 import astropy.wcs
-from astropy.coordinates import SpectralCoord
+from astropy.coordinates import SkyCoord, SpectralCoord
 from astropy.nddata import StdDevUncertainty, UnknownUncertainty
 from astropy.time import Time
 
@@ -358,3 +358,17 @@ def test_rebin_multi_axis_quantity_extra_coords(ndcube_2d_ln_lt):
     a, b = output.axis_world_coords(wcs=output.extra_coords)
     assert u.allclose(a, [2, 7] * u.m)
     assert u.allclose(b, [1.5, 5.5, 9.5] * u.m)
+
+
+@pytest.mark.parametrize("bins", [(2, 2), (2, 3), (4, 6)])
+def test_rebin_skycoord_grid(bins):
+    data = np.arange(24).reshape(4, 6)
+    cube = NDCube(data, wcs=astropy.wcs.WCS(naxis=2))
+    sky = SkyCoord(data, data + 10, unit=u.deg)
+    cube.extra_coords.add(("lon", "lat"), (0, 1), sky, mesh=False)
+    output = cube.rebin(bins)
+    # Both sky components vary linearly, so their bin centres equal the bin means.
+    table = output.extra_coords._lookup_tables[0][1].table
+    np.testing.assert_allclose(table.ra.deg, output.data)
+    np.testing.assert_allclose(table.dec.deg, output.data + 10)
+    assert output.extra_coords.wcs.pixel_n_dim == 2

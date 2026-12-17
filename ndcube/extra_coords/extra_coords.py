@@ -502,7 +502,12 @@ class ExtraCoords(ExtraCoordsABC):
             if np.isscalar(array_axes):
                 new_coord = coord.interpolate(new_grids[array_axes], **kwargs)
             else:
-                new_coord = coord.interpolate(*[new_grids[axis] for axis in array_axes], **kwargs)
+                grids = [new_grids[axis] for axis in array_axes]
+                if isinstance(coord, SkyCoordTableCoordinate) and not coord.mesh and coord.ndim > 1:
+                    # A coupled table needs every combination of pixel centres.
+                    # Passing 1D grids directly would sample only paired points.
+                    grids = np.meshgrid(*grids, indexing="ij", copy=False)
+                new_coord = coord.interpolate(*grids, **kwargs)
             new_ec.add(coord.names, array_axes, new_coord, physical_types=coord.physical_types)
         return new_ec
 

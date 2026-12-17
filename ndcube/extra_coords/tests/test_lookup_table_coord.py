@@ -4,7 +4,7 @@ import pytest
 import astropy.units as u
 import gwcs
 import gwcs.coordinate_frames as cf
-from astropy.coordinates import SkyCoord
+from astropy.coordinates import EarthLocation, SkyCoord
 from astropy.time import Time
 
 from ndcube.extra_coords.table_coord import (
@@ -665,6 +665,21 @@ def test_time_interpolate_keeps_precision_and_reference_time():
     new = coord.interpolate(np.arange(4.))
     assert new.reference_time == reference
     assert u.allclose((new.table - times).to(u.ns), 0 * u.ns, atol=1 * u.ns)
+
+
+def test_time_interpolate_mjd_fill_values_and_location():
+    location = EarthLocation.from_geocentric(6378, 0, 0, unit=u.km)
+    times = Time([59000, 59001], format="mjd", location=location)
+    new = TimeTableCoordinate(times).interpolate([-1, 0.5, 2], left=58999, right=59002)
+    np.testing.assert_allclose(new.table.mjd, [58999, 59000.5, 59002], rtol=0, atol=1e-10)
+    assert np.all(new.table.location == location)
+
+
+def test_time_interpolate_varying_location():
+    locations = EarthLocation.from_geocentric(6378, [0, 1], 0, unit=u.km)
+    times = Time([59000, 59001], format="mjd", location=locations)
+    with pytest.raises(ValueError, match="varying locations"):
+        TimeTableCoordinate(times).interpolate([0.5])
 
 
 def test_skycoord_interpolate_no_mesh(lut_2d_skycoord_no_mesh):

@@ -167,7 +167,7 @@ def _generate_tabular(lookup_table, interpolation='linear', points_unit=u.pix, *
               'method': interpolation,
               **kwargs}
 
-    if len(lookup_table) == 1:
+    if ndim == 1 and len(lookup_table) == 1:
         t = Length1Tabular(points, lookup_table, **kwargs)
     else:
         t = TabularND(points, lookup_table, **kwargs)
@@ -772,7 +772,9 @@ class TimeTableCoordinate(BaseTableCoordinate):
         """
         Interpolate TimeTableCoordinate to new array index grids.
 
-        Kwargs are passed to underlying interpolation function.
+        Keyword arguments are passed to `numpy.interp`. The ``left`` and
+        ``right`` fill values are modified Julian dates in the table's time scale.
+        The observer location must be constant across the table.
 
         Parameters
         ----------
@@ -791,6 +793,12 @@ class TimeTableCoordinate(BaseTableCoordinate):
         old_array_grids = np.arange(len(self.table))
         # Interpolate offsets from the first time; absolute MJD floats lose sub-microsecond precision.
         origin = self.table[0]
+        if self.table.location is not None and not np.all(self.table.location == origin.location):
+            raise ValueError("Cannot interpolate a time table with varying locations.")
+        for key in ("left", "right"):
+            if kwargs.get(key) is not None:
+                fill_time = Time(kwargs[key], format="mjd", scale=origin.scale)
+                kwargs[key] = (fill_time - origin).to_value(u.s)
         deltas = (self.table - origin).to_value(u.s)
         new_table = origin + np.interp(new_array_grids, old_array_grids, deltas, **kwargs) * u.s
         # Rebuild new TimeTableCoord and return.
