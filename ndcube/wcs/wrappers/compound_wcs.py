@@ -1,4 +1,5 @@
 from functools import reduce
+from itertools import combinations
 
 import numpy as np
 
@@ -130,18 +131,14 @@ class CompoundLowLevelWCS(BaseWCSWrapper):
             else:
                 pixel_arrays.append(pixel_arrays_sub)
 
-        mapped_axes = set(self.mapping.mapping)
-        for mapped_axis in mapped_axes:
-            idx, = np.atleast_1d(self.mapping.mapping == mapped_axis).nonzero()
-            if len(idx) > 1:
-                idx_0 = idx[0]
-                for idx_n in idx[1:]:
-                    if not np.allclose(pixel_arrays[idx_0], pixel_arrays[idx_n],
-                                       atol=self.atol, equal_nan=True):
-                        raise ValueError(
-                            "The world inputs for shared pixel axes did not result in a pixel "
-                            f"coordinate to within {self.atol} relative accuracy."
-                        )
+        mapping = self.mapping.mapping
+        for i, j in combinations(range(len(mapping)), 2):
+            if mapping[i] != mapping[j]:
+                continue
+            # A point outside one WCS's bounds can still be valid in another.
+            a, b = pixel_arrays[i], pixel_arrays[j]
+            if np.any(np.isfinite(a) & np.isfinite(b) & ~np.isclose(a, b, atol=self.atol)):
+                raise ValueError(f"The world inputs disagree on shared pixel axis {mapping[i]}.")
         return self.mapping.inverse(*pixel_arrays)
 
     @property

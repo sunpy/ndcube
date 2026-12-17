@@ -1,0 +1,1 @@
+`~ndcube.wcs.wrappers.CompoundLowLevelWCS` now raises `ValueError` when two world coordinates give conflicting finite pixel positions on a shared axis.
