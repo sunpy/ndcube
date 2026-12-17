@@ -176,6 +176,14 @@ def test_serialized_classes():
     assert u.allclose(ndc[0, :].global_coords["pos.eq.dec"], 0*u.deg)
 
 
+def test_crop_serialized_classes():
+    cube = NDCube(np.arange(100).reshape(10, 10), wcs=SerializedWCS())
+    point = cube.wcs.pixel_to_world(2, 3)
+    np.testing.assert_array_equal(cube.crop(point, keepdims=True).data, cube.data[3:4, 2:3])
+    with pytest.raises(ValueError, match=r"test \(Quantity\), test2 \(Quantity\)"):
+        cube.crop([point[0]])
+
+
 class MultiCoord(list):
     def __init__(self, *args):
         super().__init__(args)
