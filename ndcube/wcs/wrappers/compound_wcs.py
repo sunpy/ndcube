@@ -178,9 +178,11 @@ class CompoundLowLevelWCS(BaseWCSWrapper):
     def pixel_bounds(self):
         if any(w.pixel_bounds is not None for w in self._wcs):
             pixel_bounds = tuplesum(w.pixel_bounds or [() for _ in range(w.pixel_n_dim)] for w in self._wcs)
-            out_bounds = self.mapping.inverse(*pixel_bounds)
+            out_bounds = list(self.mapping.inverse(*pixel_bounds))
             for i, ix in enumerate(self.mapping.mapping):
-                if pixel_bounds[i] and (out_bounds[ix] != pixel_bounds[i]):
+                if not out_bounds[ix]:
+                    out_bounds[ix] = pixel_bounds[i]
+                elif pixel_bounds[i] and out_bounds[ix] != pixel_bounds[i]:
                     raise ValueError(
                         "The pixel bounds of the supplied WCSes do not match "
                         "for the dimensions shared by the supplied mapping.")

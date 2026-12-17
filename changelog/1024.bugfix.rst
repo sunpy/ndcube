@@ -1,0 +1,1 @@
+`~ndcube.wcs.wrappers.CompoundLowLevelWCS` now uses the pixel bounds of a shared axis when only one input WCS specifies them, regardless of input order.
