@@ -359,6 +359,17 @@ def test_2d_skycoord_mesh_slice(lut_2d_skycoord_mesh):
     assert list(sub_ltc[1:, 1:].wcs.world_to_pixel_values(5*u.deg, 6*u.deg)) == [0.0, 0.0]
 
 
+def test_skycoord_mesh_integer_slice(lut_2d_skycoord_mesh):
+    sub = lut_2d_skycoord_mesh[2:6, 4:9]
+    row = sub[1, :]
+    assert row.model.n_inputs == 1
+    assert u.allclose(row.table.ra, 3 * u.deg)
+    assert u.allclose(row.table.dec, np.arange(4, 9) * u.deg)
+    # Slicing must leave both the parent and the intermediate mesh intact.
+    assert u.allclose(sub[:, 1].table.ra, np.arange(2, 6) * u.deg)
+    assert u.allclose(lut_2d_skycoord_mesh[1, 2].table.dec, 2 * u.deg)
+
+
 def test_2d_skycoord_no_mesh_slice(lut_2d_skycoord_no_mesh):
     sub_ltc = lut_2d_skycoord_no_mesh[1:3, 1:2]
     assert sub_ltc.table.shape == (2, 1)

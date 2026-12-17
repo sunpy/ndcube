@@ -1,1 +1,2 @@
 Integer-indexing an `~ndcube.NDCube` along an array axis spanned by a multi-axis lookup table in ``extra_coords`` no longer gives wrong coordinates or errors. Multi-axis tables whose axes are a list, as when loaded from ASDF, no longer raise a `TypeError` when sliced.
+Slicing a sky coordinate mesh leaves the original coordinates unchanged, and a quantity dropped from a multi-axis table is available in ``global_coords``.

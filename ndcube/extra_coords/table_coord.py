@@ -367,7 +367,7 @@ class QuantityTableCoordinate(BaseTableCoordinate):
             dwd["world_axis_physical_types"].append(self.frame.axis_physical_types[i])
             dwd["world_axis_units"].append(table.unit.to_string())
             dwd["world_axis_object_components"].append((f"quantity{i}", 0, "value"))
-            dwd["world_axis_object_classes"].update({f"quantity{i}": (u.Quantity, (), {"unit", table.unit.to_string()})})
+            dwd["world_axis_object_classes"][f"quantity{i}"] = (u.Quantity, (), {"unit": table.unit})
             return
 
         new_components["tables"].append(table[item])
@@ -557,15 +557,18 @@ class SkyCoordTableCoordinate(BaseTableCoordinate):
                               mesh=False,
                               names=self.names,
                               physical_types=self.physical_types)
-        self._slice = [self.combine_slices(a, b) for a, b in zip(sane_item, self._slice)]
-        if all(isinstance(s, Integral) for s in self._slice):
-            # Here we rebuild the SkyCoord with the slice applied to the individual components.
-            new_sc = SkyCoord(self.table.realize_frame(type(self.table.data)(*self._sliced_components)))
+        if any(isinstance(s, Integral) for s in sane_item):
+            # A row or column is a single track. Broadcast the fixed component
+            # along the remaining one, using the mesh's current slice as the origin.
+            components = [component[s] for component, s in zip(self._sliced_components, sane_item)]
+            new_sc = SkyCoord(self.table.realize_frame(type(self.table.data)(*components)))
             return type(self)(new_sc,
                               mesh=False,
                               names=self.names,
                               physical_types=self.physical_types)
-        return self
+        sliced = copy.copy(self)
+        sliced._slice = [self.combine_slices(old, new) for old, new in zip(self._slice, sane_item)]
+        return sliced
 
     @property
     def frame(self):

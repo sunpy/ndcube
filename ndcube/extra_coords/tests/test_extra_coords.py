@@ -370,6 +370,14 @@ def test_slice_drop_dimensions(time_lut, skycoord_2d_lut):
                       ec['exposure_time'].wcs.pixel_to_world_values(list(range(2))))
 
 
+def test_slice_quantity_table_global_coord():
+    cube = NDCube(np.zeros((3, 4)), wcs=WCS(naxis=2))
+    cube.extra_coords.add(("x", "y"), (0, 1), (np.arange(3) * u.m, np.arange(4) * u.m))
+    sliced = cube[1]
+    assert sliced.global_coords["x"] == 1 * u.m
+    assert u.allclose(sliced.axis_world_coords(wcs=sliced.extra_coords)[0], np.arange(4) * u.m)
+
+
 def test_slice_extra_twice(time_lut, wave_lut):
     ec = ExtraCoords()
     ec.add("time", 0, time_lut)
