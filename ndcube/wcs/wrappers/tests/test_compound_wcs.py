@@ -127,6 +127,16 @@ def test_celestial_spectral_ape14(spectral_wcs, celestial_wcs):
     assert_quantity_allclose(celestial.dec, world_array[2] * u.deg)
 
 
+def test_shared_pixel_bounds(spectral_1d_fitswcs, time_1d_fitswcs):
+    time_1d_fitswcs.pixel_bounds = [(0, 0)]
+    for pair in [(spectral_1d_fitswcs, time_1d_fitswcs), (time_1d_fitswcs, spectral_1d_fitswcs)]:
+        assert CompoundLowLevelWCS(*pair, mapping=(0, 0)).pixel_bounds == ((0, 0),)
+
+    spectral_1d_fitswcs.pixel_bounds = [(0, 1)]
+    with pytest.raises(ValueError, match="pixel bounds"):
+        CompoundLowLevelWCS(spectral_1d_fitswcs, time_1d_fitswcs, mapping=(0, 0))
+
+
 def test_shared_pixel_axis_compound_1d(spectral_1d_fitswcs, time_1d_fitswcs):
 
     wcs = CompoundLowLevelWCS(spectral_1d_fitswcs, time_1d_fitswcs, mapping=(0, 0))
