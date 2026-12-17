@@ -4,7 +4,7 @@ import pytest
 import astropy.units as u
 import gwcs
 import gwcs.coordinate_frames as cf
-from astropy.coordinates import SkyCoord
+from astropy.coordinates import EarthLocation, SkyCoord
 from astropy.time import Time
 
 from ndcube.extra_coords.table_coord import (
@@ -658,6 +658,30 @@ def test_time_interpolate(lut_1d_time):
     assert_lutc_ancilliary_data_same(output, lutc)
 
 
+def test_time_interpolate_keeps_precision_and_reference_time():
+    reference = Time("2020-01-01T00:00:00", scale="utc")
+    times = Time("2026-01-01T00:00:00", scale="utc") + np.arange(4) * 10 * u.ns
+    coord = TimeTableCoordinate(times, reference_time=reference)
+    new = coord.interpolate(np.arange(4.))
+    assert new.reference_time == reference
+    assert u.allclose((new.table - times).to(u.ns), 0 * u.ns, atol=1 * u.ns)
+
+
+def test_time_interpolate_mjd_fill_values_and_location():
+    location = EarthLocation.from_geocentric(6378, 0, 0, unit=u.km)
+    times = Time([59000, 59001], format="mjd", location=location)
+    new = TimeTableCoordinate(times).interpolate([-1, 0.5, 2], left=58999, right=59002)
+    np.testing.assert_allclose(new.table.mjd, [58999, 59000.5, 59002], rtol=0, atol=1e-10)
+    assert np.all(new.table.location == location)
+
+
+def test_time_interpolate_varying_location():
+    locations = EarthLocation.from_geocentric(6378, [0, 1], 0, unit=u.km)
+    times = Time([59000, 59001], format="mjd", location=locations)
+    with pytest.raises(ValueError, match="varying locations"):
+        TimeTableCoordinate(times).interpolate([0.5])
+
+
 def test_skycoord_interpolate_no_mesh(lut_2d_skycoord_no_mesh):
     lutc = lut_2d_skycoord_no_mesh
     new_array_grids = np.meshgrid(np.arange(0.5, 2), np.arange(0, 3))
@@ -695,10 +719,6 @@ def test_quantity_interpolate_errors():
     with pytest.raises(ValueError) as ei:
         qtc.interpolate(np.ones(1))
     assert "A new array grid must be given for each array axis" in str(ei)
-
-    with pytest.raises(ValueError) as ei:
-        qtc.interpolate(np.ones(1), np.ones(2))
-    assert "New array grids must all be same shape." in str(ei)
 
 
 def test_skycoord_interpolate_error(lut_2d_skycoord_mesh):

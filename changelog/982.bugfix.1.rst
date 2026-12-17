@@ -1,0 +1,2 @@
+Interpolating a `~ndcube.extra_coords.TimeTableCoordinate`, e.g. when rebinning, now keeps sub-microsecond precision, the coordinate's ``reference_time`` and a fixed observer location.
+Interpolation raises `ValueError` if the observer location varies between samples.
