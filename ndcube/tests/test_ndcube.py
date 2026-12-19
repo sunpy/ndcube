@@ -70,6 +70,31 @@ def test_initialize_with_extra_global_coords(ndcube_3d_ln_lt_l_ec_all_axes):
     helpers.assert_global_coords_equal(new_cube_copy.global_coords, gc)
 
 
+def test_initialize_with_invalid_extra_global_coords(ndcube_2d_ln_lt):
+    data = ndcube_2d_ln_lt.data
+    wcs = ndcube_2d_ln_lt.wcs
+
+    with pytest.raises(ValueError, match="Unable to set value for _extra_coords"):
+        NDCube(data, wcs=wcs, extra_coords="invalid")
+
+    with pytest.raises(ValueError, match="Unable to set value for _global_coords"):
+        NDCube(data, wcs=wcs, global_coords="invalid")
+
+    bad_axis_ec = ExtraCoords.from_lookup_tables(["wave"], (5,), [np.arange(data.shape[0]) * u.nm])
+    with pytest.raises(ValueError, match="out of bounds"):
+        NDCube(data, wcs=wcs, extra_coords=bad_axis_ec)
+
+    bad_shape_ec = ExtraCoords.from_lookup_tables(["wave"], (0,), [np.arange(data.shape[0] + 1) * u.nm])
+    with pytest.raises(ValueError, match="does not match cube shape"):
+        NDCube(data, wcs=wcs, extra_coords=bad_shape_ec)
+
+    bad_wcs_ec = ExtraCoords()
+    bad_wcs_ec.wcs = astropy.wcs.WCS(naxis=3)
+    bad_wcs_ec.mapping = (0, 1, 2)
+    with pytest.raises(ValueError, match="WCS mapping axis 2 is out of bounds"):
+        NDCube(data, wcs=wcs, extra_coords=bad_wcs_ec)
+
+
 @pytest.mark.parametrize("coords_name", ["extra_coords", "global_coords"])
 def test_deepcopy_coords_does_not_copy_parent(ndcube_3d_l_ln_lt_ectime, coords_name, forbid_cube_deepcopy):
     cube = ndcube_3d_l_ln_lt_ectime
