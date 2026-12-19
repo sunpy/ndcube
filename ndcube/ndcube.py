@@ -322,7 +322,7 @@ class NDCubeLinkedDescriptor:
     def __set__(self, obj, value):
         if isinstance(value, self._default_type):
             value._ndcube = obj
-        elif issubclass(value, self._default_type):
+        elif isinstance(value, type) and issubclass(value, self._default_type):
             value = value(obj)
         else:
             raise ValueError(
@@ -373,10 +373,53 @@ class NDCubeBase(NDCubeABC, astropy.nddata.NDData, NDCubeSlicingMixin):
         Note however that it is not always possible to save the input as reference.
         Default is `False`.
 
+    extra_coords : `~ndcube.ExtraCoords`, optional
+        Coordinates not described by ``wcs`` which vary along one or more axes.
+        Defaults to `None` (copied from ``data`` if it is an `~ndcube.NDCube`, or empty).
+
+    global_coords : `~ndcube.GlobalCoords`, optional
+        Coordinate metadata which applies to the whole cube.
+        Defaults to `None` (copied from ``data`` if it is an `~ndcube.NDCube`, or empty).
+
     """
     # Instances of Extra and Global coords are managed through descriptors
     _extra_coords = NDCubeLinkedDescriptor(ExtraCoords)
     _global_coords = NDCubeLinkedDescriptor(GlobalCoords)
+
+    def _validate_extra_coords(self, extra_coords):
+        """Validate that ``extra_coords`` axes and shapes are consistent with this cube."""
+        cube_shape = self.shape
+        ndim = len(cube_shape)
+        for axes, coord in extra_coords._lookup_tables:
+            axes_tuple = (axes,) if isinstance(axes, numbers.Integral) else tuple(axes)
+            for ax in axes_tuple:
+                if ax < -ndim or ax >= ndim:
+                    raise ValueError(
+                        f"ExtraCoords axis {ax} is out of bounds for cube with {ndim} dimensions."
+                    )
+            coord_shape = coord.shape if hasattr(coord, "shape") else coord.table.shape
+            expected_shape = tuple(cube_shape[ax] for ax in axes_tuple)
+            if coord_shape != expected_shape:
+                raise ValueError(
+                    f"ExtraCoords lookup table shape {coord_shape} for axis/axes {axes_tuple} "
+                    f"does not match cube shape {expected_shape}."
+                )
+
+        if extra_coords._wcs is not None and extra_coords._mapping is not None:
+            pixel_shape = extra_coords._wcs.pixel_shape
+            for pix_ax, cube_pix_ax in enumerate(extra_coords._mapping):
+                if cube_pix_ax < 0 or cube_pix_ax >= ndim:
+                    raise ValueError(
+                        f"ExtraCoords WCS mapping axis {cube_pix_ax} is out of bounds for cube with "
+                        f"{ndim} dimensions."
+                    )
+                if pixel_shape is not None and pixel_shape[pix_ax] is not None:
+                    cube_arr_ax = ndim - 1 - cube_pix_ax
+                    if cube_shape[cube_arr_ax] != pixel_shape[pix_ax]:
+                        raise ValueError(
+                            f"ExtraCoords WCS pixel_shape[{pix_ax}] ({pixel_shape[pix_ax]}) "
+                            f"does not match cube shape[{cube_arr_ax}] ({cube_shape[cube_arr_ax]})."
+                        )
 
     def __init__(self, data, wcs=None, uncertainty=None, mask=None, meta=None,
                  unit=None, copy=False, psf=None, *, extra_coords=None, global_coords=None, **kwargs):
@@ -392,6 +435,8 @@ class NDCubeBase(NDCubeABC, astropy.nddata.NDData, NDCubeSlicingMixin):
         if extra_coords is None and getattr(data, "extra_coords", None) is not None:
             extra_coords = data.extra_coords
         if extra_coords is not None:
+            if isinstance(extra_coords, ExtraCoords):
+                self._validate_extra_coords(extra_coords)
             if copy:
                 extra_coords = deepcopy(extra_coords)
             self._extra_coords = extra_coords
