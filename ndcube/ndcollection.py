@@ -313,3 +313,12 @@ class NDCollection(dict):
     def __setitem__(self, key, value):
         raise NotImplementedError("NDCollection does not support __setitem__. "
                                   "Use NDCollection.update instead")
+
+    def __reduce__(self):
+        aligned_axes = None if self._aligned_axes is None else tuple(
+            self._aligned_axes[key] for key in self
+        )
+        return (
+            self.__class__,
+            (list(self.items()), aligned_axes, self.meta),
+        )

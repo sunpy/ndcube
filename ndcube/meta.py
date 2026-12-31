@@ -308,6 +308,13 @@ class NDMeta(dict, NDMetaABC):
                         "We recommend using the 'add' method to set values.")
         super().__setitem__(key, val)
 
+    def __reduce__(self):
+        return (
+            self.__class__,
+            (dict(self), self._key_comments, self._axes, self._data_shape),
+            self.__dict__.copy(),
+        )
+
     @property
     def original_meta(self):
         return MappingProxyType(self._original_meta)

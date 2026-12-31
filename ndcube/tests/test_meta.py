@@ -1,4 +1,5 @@
 import copy
+import pickle
 
 import numpy as np
 import pytest
@@ -225,3 +226,19 @@ def test_data_shape_setter_error(basic_meta):
     meta = basic_meta
     with pytest.raises(ValueError):
         meta.data_shape = (3, 3, 0, 4)
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_ndmeta_pickle(basic_meta, no_shape_meta, protocol):
+    for meta in (basic_meta, no_shape_meta, NDMeta()):
+        roundtripped = pickle.loads(pickle.dumps(meta, protocol=protocol))
+        assert_metas_equal(roundtripped, meta)
+
+
+def test_ndmeta_pickle_preserves_original_meta():
+    original = {"a": 1, "b": 2}
+    meta = NDMeta(original)
+    meta["a"] = 99
+    roundtripped = pickle.loads(pickle.dumps(meta))
+    assert roundtripped["a"] == 99
+    assert dict(roundtripped.original_meta) == original

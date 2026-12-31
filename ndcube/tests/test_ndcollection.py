@@ -1,4 +1,6 @@
 
+import pickle
+
 import numpy as np
 import pytest
 
@@ -173,3 +175,19 @@ def test_aligned_dimensions(collection, expected_aligned_dimensions):
 def test_aligned_axis_physical_types(collection, expected):
     # The types keep the order of the first member, so they do not change from run to run.
     assert collection.aligned_axis_physical_types == expected
+
+
+@pytest.mark.parametrize("collection", [cube_collection, unaligned_collection, seq_collection])
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_collection_pickle(collection, protocol):
+    roundtripped = pickle.loads(pickle.dumps(collection, protocol=protocol))
+    helpers.assert_collections_equal(roundtripped, collection)
+
+
+def test_collection_pickle_with_wcs():
+    col = NDCollection([("test", input_wcs)])
+    roundtripped = pickle.loads(pickle.dumps(col))
+    assert list(roundtripped.keys()) == ["test"]
+    assert roundtripped.aligned_axes is None
+    assert roundtripped.n_aligned_axes == 0
+    assert roundtripped["test"].wcs.ctype[0] == input_wcs.wcs.ctype[0]
